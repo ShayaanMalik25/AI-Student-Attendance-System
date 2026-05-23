@@ -3,10 +3,19 @@ import json
 import os
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 app = FastAPI(
     title="Greenfield Primary — Attendance Demo Backend",
     description="Mock Wonde/Arbor integration for Retell AI testing.",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # ─────────────────────────────────────────────
@@ -14,6 +23,7 @@ app = FastAPI(
 # ─────────────────────────────────────────────
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ABSENCE_FILE = os.path.join(BASE_DIR, "absences.json")
+DASHBOARD_FILE = os.path.join(BASE_DIR, "static", "dashboard.html")
 
 
 def load_absences() -> list[dict]:
@@ -76,6 +86,22 @@ def find_student(name: str):
     return None
 
 
+def find_student_by_id(student_id: str):
+    for s in STUDENTS:
+        if s["id"] == student_id:
+            return s
+    return None
+
+
+def resolve_class(student_id: str, student_name: str, class_hint: str = "") -> str:
+    student = find_student_by_id(student_id) if student_id and student_id != "UNKNOWN" else None
+    if not student and student_name:
+        student = find_student(student_name)
+    if student:
+        return student["class"]
+    return class_hint or "—"
+
+
 def retell_args(body: dict) -> dict:
     return body.get("args", body) if body else {}
 
@@ -91,6 +117,11 @@ async def get_json_body(request: Request) -> dict:
 # ─────────────────────────────────────────────
 #  ROUTES
 # ─────────────────────────────────────────────
+@app.get("/dashboard")
+def dashboard():
+    return FileResponse(DASHBOARD_FILE)
+
+
 @app.get("/")
 def health():
     return {
@@ -148,6 +179,7 @@ async def record_absence(request: Request):
 
     student_id = args.get("student_id", "UNKNOWN")
     student_name = args.get("student_name", "Unknown")
+    class_hint = args.get("class", args.get("class_or_year", ""))
     session = args.get("session", "ALL_DAY").upper()
     absence_reason = args.get("absence_reason", "other").lower()
     reason_text = args.get("reason_text", "No detail provided")
@@ -168,6 +200,7 @@ async def record_absence(request: Request):
         "date": date,
         "student_id": student_id,
         "student_name": student_name,
+        "class": resolve_class(student_id, student_name, class_hint),
         "session": session_label,
         "absence_code": code_info["code"],
         "absence_label": code_info["label"],

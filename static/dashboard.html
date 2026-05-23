@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Greenfield Primary — AI Attendance Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --arbor-green: #1a9e1a;
+    --arbor-green-dark: #157a15;
+    --arbor-green-light: #e8f7e8;
+    --arbor-green-mid: #d0f0d0;
+    --arbor-header: #1d1d1d;
+    --white: #ffffff;
+    --gray-50: #f8f9f8;
+    --gray-100: #f0f2f0;
+    --gray-200: #e2e5e2;
+    --gray-400: #9aa09a;
+    --gray-600: #5a615a;
+    --gray-800: #2a2e2a;
+    --code-amber: #f4a11b;
+    --code-blue: #2563eb;
+    --code-red: #dc2626;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+    --shadow-md: 0 4px 12px rgba(0,0,0,.1);
+    --radius: 8px;
+    --radius-sm: 5px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--gray-50); color: var(--gray-800); min-height: 100vh; }
+  .top-bar { background: var(--arbor-header); height: 48px; display: flex; align-items: center; padding: 0 20px; gap: 24px; position: sticky; top: 0; z-index: 100; }
+  .logo-wrap { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 30px; height: 30px; }
+  .logo-text { font-size: 14px; font-weight: 600; color: var(--white); }
+  .top-nav { display: flex; gap: 2px; margin-left: 8px; }
+  .top-nav a { font-size: 13px; color: rgba(255,255,255,.7); text-decoration: none; padding: 6px 12px; border-radius: var(--radius-sm); }
+  .top-nav a:hover, .top-nav a.active { background: rgba(255,255,255,.1); color: var(--white); }
+  .top-bar-right { margin-left: auto; }
+  .ask-aria-btn { background: var(--arbor-green); color: var(--white); border: none; border-radius: 20px; padding: 5px 14px; font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 6px; }
+  .ask-aria-btn:hover { background: var(--arbor-green-dark); }
+  .pulse-dot { width: 7px; height: 7px; background: #4ade80; border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+  .breadcrumb { background: var(--white); border-bottom: 1px solid var(--gray-200); padding: 0 24px; height: 38px; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--gray-400); }
+  .breadcrumb a { color: var(--arbor-green); text-decoration: none; }
+  .layout { display: flex; min-height: calc(100vh - 86px); }
+  .sidenav { width: 220px; flex-shrink: 0; background: var(--white); border-right: 1px solid var(--gray-200); padding: 16px 0; }
+  .sidenav-label { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--gray-400); padding: 8px 10px 4px; }
+  .sidenav-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; margin: 0 12px; border-radius: var(--radius-sm); font-size: 13px; color: var(--gray-600); text-decoration: none; }
+  .sidenav-item:hover { background: var(--gray-100); }
+  .sidenav-item.active { background: var(--arbor-green-light); color: var(--arbor-green-dark); font-weight: 500; }
+  .sidenav-item .dot { width: 7px; height: 7px; border-radius: 50%; margin-left: auto; background: var(--arbor-green); }
+  .main { flex: 1; padding: 24px 28px; overflow-x: hidden; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+  .page-title { font-size: 22px; font-weight: 600; }
+  .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { padding: 7px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; font-family: inherit; cursor: pointer; border: none; }
+  .btn-primary { background: var(--arbor-green); color: var(--white); }
+  .btn-primary:hover { background: var(--arbor-green-dark); }
+  .btn-outline { background: var(--white); color: var(--gray-600); border: 1px solid var(--gray-200); }
+  .btn-outline:hover { background: var(--gray-50); }
+  .btn-danger { background: #fef2f2; color: var(--code-red); border: 1px solid #fecaca; }
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow-sm); }
+  .stat-label { font-size: 11.5px; color: var(--gray-400); font-weight: 500; text-transform: uppercase; margin-bottom: 6px; }
+  .stat-value { font-size: 26px; font-weight: 600; line-height: 1; margin-bottom: 4px; }
+  .stat-sub { font-size: 12px; color: var(--gray-400); }
+  .stat-green { color: var(--arbor-green); }
+  .stat-amber { color: var(--code-amber); }
+  .stat-red { color: var(--code-red); }
+  .stat-blue { color: var(--code-blue); }
+  .filter-bar { background: var(--arbor-green-light); border: 1px solid var(--arbor-green-mid); border-radius: var(--radius-sm); padding: 10px 16px; display: flex; align-items: center; gap: 12px; margin-bottom: 16px; font-size: 13px; color: var(--arbor-green-dark); flex-wrap: wrap; }
+  .filter-tag { background: var(--white); border: 1px solid var(--arbor-green-mid); border-radius: 20px; padding: 2px 10px; font-size: 12px; }
+  .filter-bar a { margin-left: auto; color: var(--arbor-green); font-size: 12.5px; cursor: pointer; text-decoration: none; }
+  .table-card { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden; }
+  .table-toolbar { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--gray-100); flex-wrap: wrap; }
+  .search-input { padding: 6px 12px 6px 32px; border: 1px solid var(--gray-200); border-radius: var(--radius-sm); font-size: 13px; font-family: inherit; outline: none; width: 200px; background: var(--gray-50) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239aa09a' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E") 10px center no-repeat; }
+  .search-input:focus { border-color: var(--arbor-green); }
+  .table-toolbar-right { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th { padding: 10px 16px; text-align: left; font-size: 11.5px; font-weight: 600; text-transform: uppercase; color: var(--gray-400); background: var(--gray-50); border-bottom: 1px solid var(--gray-200); }
+  .data-table td { padding: 11px 16px; border-bottom: 1px solid var(--gray-100); vertical-align: middle; }
+  .data-table tr:hover td { background: var(--gray-50); cursor: pointer; }
+  .data-table tr.new-row td { animation: rowIn .4s ease; }
+  @keyframes rowIn { from { background: var(--arbor-green-light); } to { background: transparent; } }
+  .code-badge { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; }
+  .code-I { background: #fef3c7; color: #92400e; }
+  .code-M { background: #dbeafe; color: #1e40af; }
+  .code-C { background: #f3e8ff; color: #6b21a8; }
+  .code-R { background: #fce7f3; color: #9d174d; }
+  .code-H { background: #e0f2fe; color: #0c4a6e; }
+  .code-N { background: var(--gray-100); color: var(--gray-600); }
+  .session-badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11.5px; font-weight: 500; }
+  .session-AM { background: #fef3c7; color: #92400e; }
+  .session-PM { background: #dbeafe; color: #1e40af; }
+  .session-full { background: #fee2e2; color: #991b1b; }
+  .status-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 20px; font-size: 11.5px; font-weight: 500; background: #fef9c3; color: #854d0e; }
+  .status-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .ai-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--arbor-green); background: var(--arbor-green-light); padding: 2px 7px; border-radius: 20px; font-weight: 500; }
+  .empty-state { text-align: center; padding: 60px 24px; color: var(--gray-400); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; opacity: .4; }
+  .empty-title { font-size: 15px; font-weight: 500; color: var(--gray-600); margin-bottom: 4px; }
+  .loading-row td { padding: 20px; text-align: center; color: var(--gray-400); }
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--gray-200); border-top-color: var(--arbor-green); border-radius: 50%; animation: spin .7s linear infinite; margin-right: 8px; vertical-align: -3px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--gray-800); color: var(--white); padding: 10px 16px; border-radius: var(--radius); font-size: 13px; box-shadow: var(--shadow-md); transform: translateY(80px); opacity: 0; transition: all .25s; z-index: 999; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-left: 3px solid var(--arbor-green); }
+  .toast.error { border-left: 3px solid var(--code-red); }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; z-index: 200; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--white); border-radius: var(--radius); padding: 24px; width: 480px; max-width: 95vw; box-shadow: var(--shadow-md); transform: translateY(12px); transition: transform .2s; }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+  .detail-row { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--gray-100); font-size: 13px; }
+  .detail-label { width: 130px; flex-shrink: 0; color: var(--gray-400); font-weight: 500; }
+  .detail-value { flex: 1; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+  @media (max-width: 900px) { .sidenav { display: none; } .stats-row { grid-template-columns: repeat(2,1fr); } }
+</style>
+</head>
+<body>
+
+<header class="top-bar">
+  <div class="logo-wrap">
+    <svg class="logo-icon" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+      <circle cx="10" cy="10" r="8" fill="#2ecc40"/>
+      <circle cx="20" cy="10" r="8" fill="#f4a11b" opacity=".85"/>
+      <circle cx="15" cy="19" r="8" fill="#1a9e1a" opacity=".9"/>
+    </svg>
+    <span class="logo-text">Greenfield Primary</span>
+  </div>
+  <nav class="top-nav">
+    <a href="#">Students</a>
+    <a href="#">School</a>
+    <a href="/dashboard" class="active">Attendance</a>
+    <a href="#">Reporting</a>
+  </nav>
+  <div class="top-bar-right">
+    <button class="ask-aria-btn" type="button" onclick="showToast('Aria is live and taking calls','success')">
+      <span class="pulse-dot"></span> Aria is live
+    </button>
+  </div>
+</header>
+
+<div class="breadcrumb">
+  <a href="#">Students</a><span>›</span>
+  <a href="#">Attendance</a><span>›</span>
+  <a href="#">Registers</a><span>›</span>
+  <strong>AI Absence Log</strong>
+</div>
+
+<div class="layout">
+  <nav class="sidenav">
+    <div class="sidenav-label">Registers</div>
+    <a class="sidenav-item active" href="/dashboard">AI Absence Log <span class="dot"></span></a>
+    <a class="sidenav-item" href="#">Daily Attendance</a>
+    <a class="sidenav-item" href="#">Incomplete Registers</a>
+    <div class="sidenav-label">Overview</div>
+    <a class="sidenav-item" href="#">Absentees</a>
+    <a class="sidenav-item" href="#">Statistics</a>
+  </nav>
+
+  <main class="main">
+    <div class="page-header">
+      <h1 class="page-title">AI Absence Log</h1>
+      <div class="header-actions">
+        <button class="btn btn-outline" type="button" onclick="loadAbsences()">↻ Refresh</button>
+        <button class="btn btn-danger" type="button" onclick="confirmReset()">Clear log</button>
+        <button class="btn btn-primary" type="button" onclick="exportCSV()">↓ Export CSV</button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Total logged today</div>
+        <div class="stat-value stat-blue" id="statTotal">—</div>
+        <div class="stat-sub">AI-recorded absences</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Illness (Code I)</div>
+        <div class="stat-value stat-amber" id="statIllness">—</div>
+        <div class="stat-sub">Fever, cold, unwell</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Authorised</div>
+        <div class="stat-value stat-green" id="statAuth">—</div>
+        <div class="stat-sub">M, C, R, H codes</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pending review</div>
+        <div class="stat-value stat-red" id="statPending">—</div>
+        <div class="stat-sub">Awaiting staff check</div>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <strong>Today</strong>
+      <span id="todayDate"></span>
+      <span class="filter-tag">Logged by Aria</span>
+      <span class="filter-tag">All sessions</span>
+      <a href="#" onclick="loadAbsences(); return false;">Refresh data</a>
+    </div>
+
+    <div class="table-card">
+      <div class="table-toolbar">
+        <input class="search-input" type="search" placeholder="Search by name…" id="searchInput" oninput="filterTable()">
+        <div class="table-toolbar-right">
+          <select class="btn btn-outline" onchange="filterTable()" id="sessionFilter" style="padding:6px 10px">
+            <option value="">All sessions</option>
+            <option value="Morning">Morning only</option>
+            <option value="Afternoon">Afternoon only</option>
+            <option value="Full">Full day</option>
+          </select>
+          <select class="btn btn-outline" onchange="filterTable()" id="codeFilter" style="padding:6px 10px">
+            <option value="">All codes</option>
+            <option value="I">I — Illness</option>
+            <option value="M">M — Medical</option>
+            <option value="C">C — Authorised</option>
+            <option value="R">R — Religious</option>
+            <option value="H">H — Holiday</option>
+            <option value="N">N — No reason</option>
+          </select>
+        </div>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th><th>Time</th><th>Student</th><th>Class</th><th>Session</th>
+            <th>Code</th><th>Reason given</th><th>Status</th><th>Logged by</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr class="loading-row"><td colspan="9"><span class="spinner"></span>Loading records…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <h2 class="modal-title" id="modalTitle">Absence Detail</h2>
+    <div id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" type="button" onclick="closeModal()">Close</button>
+      <button class="btn btn-primary" type="button" onclick="closeModal()">Mark reviewed</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  const API_BASE = window.location.origin;
+  let allRecords = [];
+  let displayedRecords = [];
+
+  document.getElementById('todayDate').textContent =
+    new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+
+  loadAbsences();
+  setInterval(loadAbsences, 15000);
+
+  async function loadAbsences() {
+    try {
+      const res = await fetch(`${API_BASE}/absences`);
+      if (!res.ok) throw new Error('Network error');
+      const data = await res.json();
+      allRecords = data.absences || [];
+      filterTable();
+    } catch (e) {
+      renderError();
+    }
+  }
+
+  function updateStats(records) {
+    document.getElementById('statTotal').textContent = records.length;
+    document.getElementById('statIllness').textContent = records.filter(r => r.absence_code === 'I').length;
+    document.getElementById('statAuth').textContent = records.filter(r => ['M','C','R','H'].includes(r.absence_code)).length;
+    document.getElementById('statPending').textContent = records.filter(r => r.status === 'pending_review').length;
+  }
+
+  function renderTable(records) {
+    displayedRecords = records;
+    const tbody = document.getElementById('tableBody');
+    if (!records.length) {
+      tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state">
+        <div class="empty-icon">📋</div>
+        <p class="empty-title">No absences logged yet today</p>
+        <p class="empty-sub">Aria will record absences here as parents call in</p>
+      </div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = records.map((r, i) => {
+      const sessionClass = r.session?.includes('Morning') ? 'AM'
+        : r.session?.includes('Afternoon') ? 'PM' : 'full';
+      const time = r.timestamp ? r.timestamp.split(' ')[1].slice(0, 5) : '—';
+      const studentId = r.student_id && r.student_id !== 'UNKNOWN'
+        ? `<span style="font-size:11px;color:var(--gray-400);display:block;font-family:'DM Mono',monospace">${r.student_id}</span>` : '';
+      const esc = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+
+      return `<tr class="${i === records.length - 1 ? 'new-row' : ''}" onclick="showDetail(${r.id})">
+        <td style="font-family:'DM Mono',monospace;color:var(--gray-400);font-size:12px">${r.id}</td>
+        <td style="font-family:'DM Mono',monospace;font-size:12.5px">${time}</td>
+        <td><span style="font-weight:500">${esc(r.student_name)}</span>${studentId}</td>
+        <td style="color:var(--gray-600)">${esc(r.class) || '—'}</td>
+        <td><span class="session-badge session-${sessionClass}">${esc(r.session)}</span></td>
+        <td><span class="code-badge code-${r.absence_code}" title="${esc(r.absence_label)}">${r.absence_code}</span></td>
+        <td style="max-width:220px;color:var(--gray-600)">${truncate(r.reason_text, 40)}</td>
+        <td><span class="status-badge">Pending review</span></td>
+        <td><span class="ai-tag">✦ Aria</span></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function renderError() {
+    document.getElementById('tableBody').innerHTML =
+      `<tr><td colspan="9" style="text-align:center;padding:40px;color:var(--code-red)">
+        ⚠ Could not reach backend — is uvicorn running?
+      </td></tr>`;
+  }
+
+  function filterTable() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const session = document.getElementById('sessionFilter').value.toLowerCase();
+    const code = document.getElementById('codeFilter').value;
+    const filtered = allRecords.filter(r => {
+      const nameMatch = !search || (r.student_name || '').toLowerCase().includes(search);
+      const sessionMatch = !session || (r.session || '').toLowerCase().includes(session);
+      const codeMatch = !code || r.absence_code === code;
+      return nameMatch && sessionMatch && codeMatch;
+    });
+    renderTable(filtered);
+    updateStats(filtered);
+  }
+
+  function showDetail(recordId) {
+    const r = allRecords.find(x => x.id === recordId);
+    if (!r) return;
+    document.getElementById('modalTitle').textContent = `Absence — ${r.student_name}`;
+    document.getElementById('modalBody').innerHTML = `
+      <div class="detail-row"><span class="detail-label">Student</span><span class="detail-value">${r.student_name}</span></div>
+      <div class="detail-row"><span class="detail-label">Student ID</span><span class="detail-value" style="font-family:'DM Mono',monospace;font-size:12px">${r.student_id || '—'}</span></div>
+      <div class="detail-row"><span class="detail-label">Class</span><span class="detail-value">${r.class || '—'}</span></div>
+      <div class="detail-row"><span class="detail-label">Date</span><span class="detail-value">${r.date}</span></div>
+      <div class="detail-row"><span class="detail-label">Logged at</span><span class="detail-value">${r.timestamp}</span></div>
+      <div class="detail-row"><span class="detail-label">Session</span><span class="detail-value">${r.session}</span></div>
+      <div class="detail-row"><span class="detail-label">DfE code</span><span class="detail-value"><span class="code-badge code-${r.absence_code}">${r.absence_code}</span> ${r.absence_label}</span></div>
+      <div class="detail-row"><span class="detail-label">Reason (parent)</span><span class="detail-value">${r.reason_text}</span></div>
+      <div class="detail-row"><span class="detail-label">Logged by</span><span class="detail-value"><span class="ai-tag">✦ Aria</span></span></div>
+      <div class="detail-row"><span class="detail-label">Status</span><span class="detail-value"><span class="status-badge">Pending review</span></span></div>`;
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+
+  function closeModal(e) {
+    if (!e || e.target.id === 'modalOverlay') {
+      document.getElementById('modalOverlay').classList.remove('open');
+    }
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  function confirmReset() {
+    if (!confirm('Clear all absence records? This cannot be undone.')) return;
+    fetch(`${API_BASE}/reset`, { method: 'POST' })
+      .then(r => r.json())
+      .then(() => { allRecords = []; filterTable(); showToast('Absence log cleared', 'success'); })
+      .catch(() => showToast('Could not reach backend', 'error'));
+  }
+
+  function exportCSV() {
+    const records = displayedRecords.length ? displayedRecords : allRecords;
+    if (!records.length) { showToast('No records to export', 'error'); return; }
+    const headers = ['ID','Timestamp','Date','Student ID','Student Name','Class','Session','Code','Label','Reason','Logged By','Status'];
+    const rows = records.map(r => [
+      r.id, r.timestamp, r.date, r.student_id, r.student_name, r.class || '',
+      r.session, r.absence_code, r.absence_label, `"${(r.reason_text||'').replace(/"/g,'""')}"`,
+      r.logged_by, r.status
+    ].join(','));
+    const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `absences-${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('CSV exported', 'success');
+  }
+
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type} show`;
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  function truncate(str, n) {
+    return str && str.length > n ? str.slice(0, n) + '…' : (str || '—');
+  }
+</script>
+</body>
+</html>

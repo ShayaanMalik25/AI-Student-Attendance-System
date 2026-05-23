@@ -20,9 +20,10 @@ pip install -r requirements.txt
 uvicorn app:app --reload --port 5000
 ```
 
-- API: http://localhost:5000
-- Interactive docs: http://localhost:5000/docs
-- Health: http://localhost:5000/
+- API: http://localhost:8000 (or `--port 5000` if that port is free)
+- **Dashboard:** http://localhost:8000/dashboard
+- Interactive docs: http://localhost:8000/docs
+- Health JSON: http://localhost:8000/
 
 Absences are persisted to `absences.json` next to `app.py` (survives server restarts). `POST /reset` clears memory and the file.
 
