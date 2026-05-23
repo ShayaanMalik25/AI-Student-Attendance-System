@@ -1,0 +1,15 @@
+[
+  {
+    "id": 1,
+    "timestamp": "2026-05-23 14:39:06",
+    "date": "2026-05-23",
+    "student_id": "S009",
+    "student_name": "Mariam Khan",
+    "session": "Morning only",
+    "absence_code": "M",
+    "absence_label": "Medical/dental appointment",
+    "reason_text": "Dentist appointment at 9am, back for afternoon",
+    "logged_by": "AI Receptionist \u2014 Aria",
+    "status": "pending_review"
+  }
+]
